@@ -191,6 +191,13 @@ async function runBillReminders() {
   const billAlerts = alerts.bills || {};
   const today = getTodayDay();
 
+  // Build today's date string as a key e.g. "2026-06-06"
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+
+  // Load fired log — tracks which bill+day combos already notified today
+  const firedLog = store.firedLog || {};
+
   const toNotify = [];
 
   bills.forEach(bill => {
@@ -201,22 +208,43 @@ async function runBillReminders() {
     if (!on || freq === 'off') return;
 
     const daysUntil = bill.dueDay - today;
-    if (daysUntil < 0) return; // already past
+    if (daysUntil < 0) return;
 
     if (shouldFireBillFreq(freq, daysUntil)) {
-      toNotify.push({ bill, daysUntil });
+      // Build a unique key for this bill on this day
+      const fireKey = `${bill.name}::${todayKey}::${daysUntil}`;
+      if (firedLog[fireKey]) {
+        console.log(`⏭ Already fired today: ${bill.name}`);
+        return; // skip — already sent today
+      }
+      toNotify.push({ bill, daysUntil, fireKey });
     }
   });
 
-  for (const { bill, daysUntil } of toNotify) {
-    const when = daysUntil === 0 ? 'TODAY' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`;
-    await sendNotification(
-      `💳 ${bill.name} due ${when}`,
-      `${fmtUSD(bill.amt)} · Due on the ${bill.dueDay}${ordinal(bill.dueDay)}`
-    );
-    // Small delay between multiple notifications
+  for (const { bill, daysUntil, fireKey } of toNotify) {
+    const title = daysUntil === 0
+      ? `💳 ${bill.name} — Due TODAY`
+      : daysUntil === 1
+      ? `💳 ${bill.name} — Due Tomorrow`
+      : `💳 ${bill.name} — Due in ${daysUntil} days`;
+    const result = await sendNotification(title, fmtUSD(bill.amt));
+    if (result.success) {
+      // Mark as fired so it won't repeat today
+      firedLog[fireKey] = todayKey;
+    }
     await new Promise(r => setTimeout(r, 500));
   }
+
+  // Purge old log entries (keep only today's) to prevent the file growing forever
+  const cleanedLog = {};
+  Object.entries(firedLog).forEach(([k, v]) => {
+    if (v === todayKey) cleanedLog[k] = v;
+  });
+
+  // Persist the updated log
+  const store2 = readStore();
+  store2.firedLog = cleanedLog;
+  writeStore(store2);
 }
 
 async function runVaultAlerts() {
