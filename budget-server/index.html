@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="My Budget"/>
+<meta name="theme-color" content="#080c12"/>
+<title>Earon · Budget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c12;--s1:#0f1520;--s2:#141b26;--s3:#1a2233;--s4:#202840;
+  --br:#1e2d45;--br2:#2a3f5e;
+  --tx:#e8f0ff;--tx2:#7a8fad;--tx3:#4a5f7a;
+  --gold:#f0c040;--goldd:rgba(240,192,64,.14);
+  --green:#34d986;--greend:rgba(52,217,134,.13);
+  --red:#ff5566;--redd:rgba(255,85,102,.13);
+  --blue:#4d9eff;--blued:rgba(77,158,255,.13);
+  --purple:#a066ff;--purpled:rgba(160,102,255,.13);
+  --cyan:#22d3ee;--cyand:rgba(34,211,238,.12);
+  --r:16px;--r2:12px;--r3:10px;
+  --nav:70px;--hdr:60px;
+  --font-display:'Outfit',sans-serif;
+  --font-mono:'DM Mono',monospace;
+  --font-body:'Inter',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--tx);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;position:relative}
+
+/* Ambient background */
+#app::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 60% 40% at 20% 0%,rgba(77,158,255,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 35% at 80% 100%,rgba(160,102,255,.06) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+.hdr{height:var(--hdr);display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:rgba(8,12,18,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--br);flex-shrink:0;z-index:20;position:relative}
+.hdr-title{font-family:var(--font-display);font-size:17px;font-weight:800;letter-spacing:-.3px;
+  background:linear-gradient(135deg,#e8f0ff 30%,var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-sub{font-size:10px;color:var(--tx2);margin-top:1px;font-family:var(--font-mono)}
+.hdr-sub.synced{color:var(--green)}.hdr-sub.dirty{color:var(--gold)}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.btn-icon{width:36px;height:36px;border-radius:50%;border:1px solid var(--br);background:var(--s1);
+  color:var(--tx2);font-size:16px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .15s}
+.btn-icon:active{transform:scale(.88);background:var(--s2)}
+.sync-btn{height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--gold);
+  background:var(--goldd);color:var(--gold);font-size:12px;font-weight:600;font-family:var(--font-mono);
+  cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;white-space:nowrap}
+.sync-btn.idle{border-color:var(--br);background:transparent;color:var(--tx3)}
+.sync-btn.spinning .si{animation:spin .7s linear infinite}
+.sync-btn:active{transform:scale(.93)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.pages{flex:1;overflow:hidden;position:relative;z-index:1}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:16px 16px calc(var(--nav) + 24px);opacity:0;pointer-events:none;
+  transition:opacity .2s;-webkit-overflow-scrolling:touch}
+.page.active{opacity:1;pointer-events:auto}
+
+.nav{height:var(--nav);display:flex;background:rgba(8,12,18,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--br);flex-shrink:0;padding-bottom:env(safe-area-inset-bottom,0);position:relative;z-index:20}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;background:none;border:none;color:var(--tx3);font-size:9px;font-weight:600;
+  letter-spacing:.5px;text-transform:uppercase;cursor:pointer;transition:color .2s;padding-top:4px;font-family:var(--font-body)}
+.nav-btn .ic{font-size:21px;line-height:1;transition:transform .2s}
+.nav-btn.active{color:var(--blue)}
+.nav-btn.active .ic{transform:scale(1.12)}
+.nav-dot{width:4px;height:4px;border-radius:50%;background:var(--blue);margin-top:1px;opacity:0;transition:opacity .2s}
+.nav-btn.active .nav-dot{opacity:1}
+
+/* Cards */
+.card{background:var(--s1);border:1px solid var(--br);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card-title{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;
+  font-family:var(--font-mono);margin-bottom:14px}
+.sec-label{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;
+  font-family:var(--font-mono);margin:20px 0 10px}
+.sec-label:first-child{margin-top:0}
+
+/* KPI Grid */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--s1);border:1px solid var(--br);border-radius:var(--r);padding:16px 14px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.02) 0%,transparent 60%);pointer-events:none}
+.kpi-lbl{font-size:10px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--font-mono);margin-bottom:8px}
+.kpi-val{font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1;font-family:var(--font-display)}
+.kpi-val.g{color:var(--green)}.kpi-val.r{color:var(--red)}.kpi-val.gold{color:var(--gold)}.kpi-val.blue{color:var(--blue)}
+
+/* Blow card */
+.blow-card{background:linear-gradient(135deg,var(--s1) 0%,rgba(240,192,64,.08) 100%);
+  border:1px solid rgba(240,192,64,.3);border-radius:var(--r);padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.blow-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;
+  border-radius:50%;background:radial-gradient(circle,rgba(240,192,64,.12) 0%,transparent 70%);pointer-events:none}
+.blow-lbl{font-size:10px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px;font-family:var(--font-mono);margin-bottom:12px}
+.blow-body{display:flex;justify-content:space-between;align-items:flex-end}
+.blow-num{font-size:38px;font-weight:800;letter-spacing:-.5px;line-height:1;font-family:var(--font-display)}
+.blow-num.g{color:var(--green)}.blow-num.r{color:var(--red)}
+.blow-sub{font-size:11px;color:var(--tx3);margin-top:4px}
+.blow-target-lbl{font-size:10px;color:var(--tx3);font-family:var(--font-mono);margin-bottom:3px}
+.blow-target-val{font-size:22px;font-weight:700;color:var(--gold);font-family:var(--font-display)}
+.prog{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;margin-top:12px}
+.prog-fill{height:100%;border-radius:2px;background:var(--green);transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+
+/* Summary rows */
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--br);font-size:14px}
+.sum-row:last-child{border-bottom:none}
+.sum-row .lbl{color:var(--tx2);font-size:13px}.sum-row .val{font-weight:600;font-family:var(--font-mono);font-size:14px}
+.sum-row.total{font-size:15px;font-weight:700;padding-top:14px;border-top:1.5px solid var(--br2);margin-top:2px;border-bottom:none}
+.sum-row.total .val{font-family:var(--font-display);font-size:18px}
+
+/* Bill rows */
+.bill-row{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--br)}
+.bill-row:last-child{border-bottom:none}
+.chk{width:26px;height:26px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--br2);
+  background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:12px;color:transparent}
+.chk.paid{background:var(--green);border-color:var(--green);color:#fff}
+.bill-info{flex:1;min-width:0}
+.bill-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bill-name-inp{background:none;border:none;color:var(--tx);font-size:14px;font-weight:500;width:100%;font-family:inherit}
+.bill-name-inp:focus{outline:none;border-bottom:1px solid var(--blue)}
+.bill-meta{font-size:11px;color:var(--tx3);margin-top:2px;display:flex;align-items:center;gap:5px}
+.bill-right{text-align:right;flex-shrink:0}
+.bill-amt{font-size:14px;font-weight:600;font-family:var(--font-mono)}
+.bill-amt.paid{color:var(--tx3);text-decoration:line-through}
+.del{color:var(--red);font-size:15px;cursor:pointer;padding:6px;opacity:.4;flex-shrink:0;transition:opacity .15s}
+.del:active{opacity:1}
+.due-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--s3);color:var(--tx3)}
+.due-badge.soon{background:rgba(240,192,64,.2);color:var(--gold)}
+.due-badge.overdue{background:var(--redd);color:var(--red)}
+.cat-pill{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--s3);color:var(--tx3);font-family:var(--font-mono)}
+
+/* Inputs */
+.inp{background:var(--s2);border:1px solid var(--br);border-radius:var(--r3);padding:11px 13px;
+  color:var(--tx);font-size:14px;font-family:var(--font-body);outline:none;transition:border-color .2s;width:100%}
+.inp:focus{border-color:var(--blue)}
+.inp::placeholder{color:var(--tx3)}
+select.inp{appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a5f7a'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.row{display:flex;gap:8px;margin-top:8px}.row .inp{flex:1}
+.btn{padding:11px 16px;border-radius:var(--r3);border:none;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;font-family:var(--font-body);white-space:nowrap}
+.btn:active{transform:scale(.94)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:var(--s2);color:var(--tx2);border:1px solid var(--br)}
+.btn.danger{background:var(--redd);color:var(--red);border:1px solid rgba(255,85,102,.3)}
+.btn.full{width:100%;margin-bottom:10px}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:8px}
+.btn.gold{background:var(--goldd);color:var(--gold);border:1px solid rgba(240,192,64,.3)}
+
+/* ===== VAULT CARDS v2 ===== */
+.vault-card{
+  background:var(--s1);border:1px solid var(--br);border-radius:var(--r);
+  padding:18px;margin-bottom:12px;position:relative;overflow:hidden;
+  transition:border-color .2s;
+}
+.vault-card.type-trip{border-color:rgba(77,158,255,.3)}
+.vault-card.type-trip::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;
+  border-radius:50%;background:radial-gradient(circle,rgba(77,158,255,.1) 0%,transparent 70%);pointer-events:none}
+.vault-card.type-emergency{border-color:rgba(52,217,134,.3)}
+.vault-card.type-emergency::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;
+  border-radius:50%;background:radial-gradient(circle,rgba(52,217,134,.1) 0%,transparent 70%);pointer-events:none}
+.vault-card.type-splurge{border-color:rgba(240,192,64,.3)}
+.vault-card.type-splurge::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;
+  border-radius:50%;background:radial-gradient(circle,rgba(240,192,64,.1) 0%,transparent 70%);pointer-events:none}
+.vault-card.type-investment{border-color:rgba(160,102,255,.3)}
+.vault-card.type-investment::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;
+  border-radius:50%;background:radial-gradient(circle,rgba(160,102,255,.1) 0%,transparent 70%);pointer-events:none}
+
+.vault-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.vault-header-left{flex:1}
+.vault-emoji{font-size:22px;margin-bottom:4px;display:block}
+.vault-name{font-size:16px;font-weight:700;font-family:var(--font-display);letter-spacing:-.3px}
+.vault-type-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px;text-transform:uppercase;
+  letter-spacing:.8px;font-family:var(--font-mono);display:inline-block;margin-top:4px}
+.vault-type-badge.trip{background:var(--blued);color:var(--blue)}
+.vault-type-badge.emergency{background:var(--greend);color:var(--green)}
+.vault-type-badge.splurge{background:var(--goldd);color:var(--gold)}
+.vault-type-badge.investment{background:var(--purpled);color:var(--purple)}
+.vault-type-badge.custom{background:var(--s3);color:var(--tx2)}
+
+/* Ring progress */
+.vault-ring-wrap{position:relative;width:72px;height:72px;flex-shrink:0}
+.vault-ring-wrap svg{transform:rotate(-90deg)}
+.vault-ring-bg{stroke:var(--s3);stroke-width:5;fill:none}
+.vault-ring-fill{stroke-width:5;fill:none;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.34,1.1,.64,1)}
+.vault-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.vault-ring-pct{font-size:14px;font-weight:800;font-family:var(--font-display);line-height:1}
+.vault-ring-done{font-size:9px;color:var(--tx3);font-family:var(--font-mono);margin-top:1px}
+
+/* Vault stats row */
+.vault-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.vault-stat{background:var(--s2);border-radius:10px;padding:10px 8px;text-align:center}
+.vault-stat-lbl{font-size:9px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px;font-family:var(--font-mono);margin-bottom:3px}
+.vault-stat-val{font-size:13px;font-weight:700;font-family:var(--font-mono);color:var(--tx)}
+
+/* ETA chip */
+.vault-eta{display:inline-flex;align-items:center;gap:5px;background:var(--s2);border-radius:8px;
+  padding:6px 10px;font-size:11px;font-family:var(--font-mono);margin-bottom:12px}
+.vault-eta-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.vault-eta-dot.on-track{background:var(--green)}
+.vault-eta-dot.behind{background:var(--gold)}
+.vault-eta-dot.done{background:var(--blue)}
+
+/* Vault prog bar */
+.vault-prog{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.vault-prog-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.34,1.1,.64,1)}
+
+/* Add funds row */
+.vault-add-row{display:flex;align-items:center;gap:8px}
+.vault-add-row .inp{flex:1;padding:8px 11px;font-size:13px;background:var(--s2)}
+
+/* Vault form */
+.vault-form{background:var(--s1);border:1px solid var(--br);border-radius:var(--r);padding:16px;
+  margin-bottom:12px;display:none;flex-direction:column;gap:10px}
+.vault-form.open{display:flex}
+.form-label{font-size:10px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--font-mono);margin-bottom:6px}
+
+/* Vault type picker */
+.type-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.type-opt{background:var(--s2);border:1.5px solid var(--br);border-radius:10px;padding:10px 6px;
+  text-align:center;cursor:pointer;transition:all .15s;font-size:11px;font-weight:600;color:var(--tx3)}
+.type-opt .to-emoji{font-size:18px;display:block;margin-bottom:3px}
+.type-opt.selected{background:var(--blued);border-color:var(--blue);color:var(--blue)}
+.type-opt:active{transform:scale(.94)}
+
+/* Settings rows */
+.set-row{padding:14px 0;border-bottom:1px solid var(--br)}
+.set-row:last-child{border-bottom:none}
+.set-lbl{font-size:12px;color:var(--tx3);margin-bottom:5px;font-family:var(--font-mono)}
+.set-val{font-size:22px;font-weight:800;letter-spacing:-.5px;font-family:var(--font-display)}
+.set-edit-row{display:flex;align-items:center;gap:8px}
+.btn-edit{font-size:12px;color:var(--blue);background:none;border:none;cursor:pointer;font-weight:600;padding:2px 6px;font-family:var(--font-mono)}
+.edit-form{display:none;margin-top:10px}
+.edit-form.open{display:block}
+
+/* Badge */
+.badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;vertical-align:middle;margin-left:5px;font-family:var(--font-mono);letter-spacing:.5px}
+.badge.blue{background:var(--blued);color:var(--blue)}.badge.muted{background:var(--s3);color:var(--tx3)}
+
+/* Empty states */
+.empty{text-align:center;padding:30px 16px;color:var(--tx3);font-size:13px}
+.empty .ei{font-size:34px;margin-bottom:8px}
+
+/* Toast */
+.toast{position:fixed;bottom:calc(var(--nav) + 18px);left:50%;transform:translateX(-50%) translateY(12px);
+  background:var(--s3);border:1px solid var(--br2);border-radius:20px;padding:9px 20px;
+  font-size:12px;font-weight:600;color:var(--tx);opacity:0;transition:all .25s;pointer-events:none;
+  z-index:999;white-space:nowrap;font-family:var(--font-mono)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;background:rgba(8,12,18,.9);backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;z-index:500;opacity:0;pointer-events:none;transition:opacity .22s}
+.overlay.show{opacity:1;pointer-events:auto}
+.spinner{width:44px;height:44px;border-radius:50%;border:2px solid var(--br2);border-top-color:var(--gold);animation:spin .75s linear infinite}
+.overlay-txt{font-size:13px;color:var(--tx2);font-family:var(--font-mono)}
+
+/* Notif banner */
+.notif-banner{background:linear-gradient(135deg,var(--blued),rgba(77,158,255,.05));
+  border:1px solid rgba(77,158,255,.3);border-radius:var(--r2);padding:14px;margin-bottom:12px;
+  display:flex;align-items:center;gap:12px}
+.notif-icon{font-size:22px;flex-shrink:0}
+.notif-text{flex:1}
+.notif-text strong{display:block;font-size:13px;font-weight:600;color:var(--tx);margin-bottom:2px}
+.notif-text span{font-size:11px;color:var(--tx3)}
+#notif-area{display:block}
+
+/* Savings summary card */
+.savings-ring-row{display:flex;align-items:center;gap:16px;padding:4px 0 8px}
+.savings-ring-info{flex:1}
+.savings-ring-title{font-size:16px;font-weight:700;font-family:var(--font-display);margin-bottom:4px}
+.savings-ring-sub{font-size:12px;color:var(--tx3)}
+
+/* ===== ALERTS PAGE ===== */
+.alert-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.alert-row-info{flex:1}
+.alert-row-name{font-size:14px;font-weight:600;color:var(--tx);margin-bottom:2px}
+.alert-row-sub{font-size:11px;color:var(--tx3);font-family:var(--font-mono)}
+.alert-sub-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0 12px;border-bottom:1px solid var(--br)}
+.alert-sub-row:last-child{border-bottom:none;padding-bottom:0}
+.alert-sub-lbl{font-size:11px;color:var(--tx3);font-family:var(--font-mono)}
+.alert-item-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--br)}
+.alert-item-row:last-child{border-bottom:none}
+.alert-item-icon{font-size:18px;flex-shrink:0;width:28px;text-align:center}
+.alert-item-info{flex:1;min-width:0}
+.alert-item-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert-item-meta{font-size:10px;color:var(--tx3);font-family:var(--font-mono);margin-top:2px}
+.alert-item-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.freq-select{background:var(--s3);border:1px solid var(--br);border-radius:8px;color:var(--tx2);font-size:11px;font-family:var(--font-mono);padding:5px 8px;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234a5f7a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;padding-right:22px}
+.tog-wrap{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex-shrink:0}
+.tog-wrap input{opacity:0;width:0;height:0;position:absolute}
+.tog{display:block;width:44px;height:26px;background:var(--s3);border-radius:13px;border:1px solid var(--br2);transition:all .2s;position:relative}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--tx3);transition:all .2s}
+.tog-wrap input:checked + .tog{background:var(--blue);border-color:var(--blue)}
+.tog-wrap input:checked + .tog::after{transform:translateX(18px);background:#fff}
+
+/* Animate in */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.page.active .card,.page.active .kpi,.page.active .blow-card,.page.active .vault-card{
+  animation:fadeUp .3s ease both;
+}
+.page.active .kpi:nth-child(1){animation-delay:.03s}
+.page.active .kpi:nth-child(2){animation-delay:.06s}
+.page.active .kpi:nth-child(3){animation-delay:.09s}
+.page.active .kpi:nth-child(4){animation-delay:.12s}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="overlay" id="overlay"><div class="spinner"></div><div class="overlay-txt" id="overlay-txt">Syncing…</div></div>
+<div class="toast" id="toast"></div>
+
+<header class="hdr">
+  <div>
+    <div class="hdr-title">Earon's Budget</div>
+    <div class="hdr-sub" id="sync-status">Not synced</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="discard-btn" style="display:none" title="Discard changes">✕</button>
+    <button class="sync-btn idle" id="sync-btn"><span class="si">↻</span><span id="sync-lbl">Sync</span></button>
+  </div>
+</header>
+
+<div class="pages">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dash">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Take-Home</div><div class="kpi-val blue" id="k-income">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Total Bills</div><div class="kpi-val r" id="k-bills">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">In Vaults</div><div class="kpi-val gold" id="k-vaults">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Leftover</div><div class="kpi-val g" id="k-left">—</div></div>
+    </div>
+
+    <div class="blow-card">
+      <div class="blow-lbl">💸 Blow Money</div>
+      <div class="blow-body">
+        <div><div class="blow-num g" id="blow-num">—</div><div class="blow-sub">actual leftover</div></div>
+        <div style="text-align:right"><div class="blow-target-lbl">target</div><div class="blow-target-val" id="blow-target-val">—</div></div>
+      </div>
+      <div class="prog"><div class="prog-fill" id="blow-bar" style="background:var(--gold);width:0%"></div></div>
+    </div>
+
+    <div class="sec-label">Monthly Breakdown</div>
+    <div class="card">
+      <div class="sum-row"><span class="lbl">💰 Take-home income</span><span class="val" id="s-income">—</span></div>
+      <div class="sum-row"><span class="lbl">🤝 Joint bills (my share)</span><span class="val r" id="s-joint">—</span></div>
+      <div class="sum-row"><span class="lbl">💳 Personal bills</span><span class="val r" id="s-personal">—</span></div>
+      <div class="sum-row"><span class="lbl">🏦 Vault contributions</span><span class="val gold" id="s-vaults">—</span></div>
+      <div class="sum-row total"><span>Remaining</span><span id="s-remain">—</span></div>
+    </div>
+
+    <div class="sec-label">Personal Bills Progress</div>
+    <div class="card">
+      <div class="sum-row"><span class="lbl">Bills paid this month</span><span class="val" id="paid-count">0 / 0</span></div>
+      <div class="prog" style="margin-top:8px"><div class="prog-fill" id="paid-bar" style="width:0%"></div></div>
+      <div class="sum-row" style="margin-top:14px"><span class="lbl">Paid so far</span><span class="val g" id="paid-amt">—</span></div>
+      <div class="sum-row"><span class="lbl">Still owed</span><span class="val r" id="unpaid-amt">—</span></div>
+    </div>
+
+    <div class="sec-label" id="upcoming-label" style="display:none">⚡ Due Soon</div>
+    <div class="card" id="upcoming-bills" style="display:none"></div>
+  </div>
+
+  <!-- JOINT BILLS -->
+  <div class="page" id="page-joint">
+    <div class="sec-label">Joint Bills — Your Share <span class="badge blue">read-only</span></div>
+    <div class="card" id="joint-list"><div class="empty"><div class="ei">🔗</div>Tap Sync to load joint bills</div></div>
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;font-family:var(--font-mono);margin-bottom:8px">Your Total Joint Share</div>
+      <div style="font-size:34px;font-weight:800;font-family:var(--font-display);color:var(--red)" id="joint-total">—</div>
+      <div style="font-size:11px;color:var(--tx3);margin-top:5px;font-family:var(--font-mono)" id="joint-sub">of — total household</div>
+    </div>
+  </div>
+
+  <!-- PERSONAL BILLS -->
+  <div class="page" id="page-bills">
+    <div class="sec-label">Personal Bills</div>
+    <div class="card" id="bills-list"><div class="empty"><div class="ei">💳</div>No personal bills yet</div></div>
+    <div class="card">
+      <div class="card-title">Add Bill</div>
+      <div class="row" style="margin-top:0">
+        <input class="inp" id="new-name" placeholder="Bill name" style="flex:2"/>
+        <input class="inp" id="new-amt" type="number" inputmode="decimal" placeholder="$" style="flex:1;min-width:75px"/>
+      </div>
+      <div class="row">
+        <select class="inp" id="new-cat">
+          <option value="Transport">🚗 Transport</option>
+          <option value="Debt">💳 Debt</option>
+          <option value="Subscriptions">📱 Subscriptions</option>
+          <option value="Housing">🏠 Housing</option>
+          <option value="Insurance">🛡️ Insurance</option>
+          <option value="Utilities">💡 Utilities</option>
+          <option value="Childcare">👶 Childcare</option>
+          <option value="Food">🍕 Food</option>
+          <option value="Other">📦 Other</option>
+        </select>
+        <input class="inp" id="new-due" type="number" inputmode="numeric" placeholder="Due day" style="flex:0 0 90px"/>
+        <button class="btn primary" id="add-bill-btn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VAULTS -->
+  <div class="page" id="page-vaults">
+    <div id="vaults-list"></div>
+    <button class="btn ghost full" id="add-vault-btn" style="margin-bottom:12px">＋ New Vault</button>
+
+    <div class="vault-form" id="vault-form">
+      <div>
+        <div class="form-label">Vault Type</div>
+        <div class="type-picker">
+          <div class="type-opt selected" data-type="trip"><span class="to-emoji">🧳</span>Trip</div>
+          <div class="type-opt" data-type="emergency"><span class="to-emoji">🛡️</span>Emergency</div>
+          <div class="type-opt" data-type="splurge"><span class="to-emoji">💸</span>Splurge</div>
+          <div class="type-opt" data-type="investment"><span class="to-emoji">📈</span>Invest</div>
+        </div>
+      </div>
+      <input class="inp" id="vf-name" placeholder="Vault name (e.g. Vegas Trip, Europe 2026)"/>
+      <div class="row" style="margin-top:0">
+        <div style="flex:1">
+          <div class="form-label">Goal Amount</div>
+          <input class="inp" id="vf-goal" type="number" inputmode="decimal" placeholder="$0"/>
+        </div>
+        <div style="flex:1">
+          <div class="form-label">Monthly Contribution</div>
+          <input class="inp" id="vf-monthly" type="number" inputmode="decimal" placeholder="$0"/>
+        </div>
+      </div>
+      <div class="row" style="margin-top:0">
+        <div style="flex:1">
+          <div class="form-label">Current Balance</div>
+          <input class="inp" id="vf-current" type="number" inputmode="decimal" placeholder="$0"/>
+        </div>
+        <div style="flex:1">
+          <div class="form-label">Target Date (optional)</div>
+          <input class="inp" id="vf-date" type="date"/>
+        </div>
+      </div>
+      <div class="row" style="margin-top:0">
+        <button class="btn primary" id="save-vault-btn" style="flex:1">Save Vault</button>
+        <button class="btn ghost" id="cancel-vault-btn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;font-family:var(--font-mono);margin-bottom:8px">Total Monthly Into Vaults</div>
+      <div style="font-size:32px;font-weight:800;font-family:var(--font-display);color:var(--gold)" id="vaults-total">—</div>
+      <div style="font-size:11px;color:var(--tx3);margin-top:5px;font-family:var(--font-mono)" id="vaults-total-saved">— total saved across all vaults</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div id="notif-area">
+      <div class="notif-banner" id="notif-banner">
+        <div class="notif-icon">🔔</div>
+        <div class="notif-text">
+          <strong>Bill Due Reminders</strong>
+          <span>Get notified when bills are due in 3 days</span>
+        </div>
+        <button class="btn primary sm" id="notif-btn">Enable</button>
+      </div>
+    </div>
+
+    <div class="sec-label">My Financials</div>
+    <div class="card">
+      <div class="set-row">
+        <div class="set-lbl">Monthly Take-Home Income</div>
+        <div class="set-edit-row"><div class="set-val" id="inc-disp">—</div><button class="btn-edit" id="inc-edit">Edit</button></div>
+        <div class="edit-form" id="inc-form">
+          <div class="row" style="margin-top:0"><input class="inp" id="inc-inp" type="number" inputmode="decimal" placeholder="Monthly take-home"/><button class="btn primary sm" id="inc-save">Save</button></div>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl">Blow Money Target</div>
+        <div class="set-edit-row"><div class="set-val" id="blow-disp">—</div><button class="btn-edit" id="blow-edit">Edit</button></div>
+        <div class="edit-form" id="blow-form">
+          <div class="row" style="margin-top:0"><input class="inp" id="blow-inp" type="number" inputmode="decimal" placeholder="Monthly blow money goal"/><button class="btn primary sm" id="blow-save">Save</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-label">☁ Cloud Sync</div>
+    <div class="card">
+      <div class="set-row">
+        <div class="set-lbl">JSONBin Master Key</div>
+        <input class="inp" id="key-inp" type="password" placeholder="$2b$10$..." style="margin-top:6px"/>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl">Joint Budget Bin ID <span class="badge muted">read-only</span></div>
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:6px;font-family:var(--font-mono)">Reads your share from the joint app</div>
+        <input class="inp" id="joint-id-inp" placeholder="6a00a35eadc21f119a7d901d"/>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl">Personal Bin ID</div>
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:6px;font-family:var(--font-mono)">Auto-created on first sync</div>
+        <div style="font-size:12px;color:var(--blue);font-family:var(--font-mono);word-break:break-all" id="pid-display">Not created yet</div>
+        <input class="inp" id="personal-id-inp" placeholder="Optional: paste existing bin ID" style="margin-top:8px"/>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary sm" id="settings-save">Save & Test</button>
+        <button class="btn danger sm" id="settings-reset">Reset All</button>
+      </div>
+      <div style="font-size:12px;margin-top:10px;font-family:var(--font-mono)" id="settings-msg"></div>
+    </div>
+
+    <div class="sec-label">🚂 Push Server (Railway)</div>
+    <div class="card">
+      <div class="set-row">
+        <div class="set-lbl">Railway Server URL</div>
+        <div style="font-size:11px;color:var(--tx3);margin-bottom:6px;font-family:var(--font-mono)">Paste your Railway URL after deploying the server</div>
+        <input class="inp" id="server-url-inp" placeholder="https://earon-budget.up.railway.app"/>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn primary sm" id="server-url-save">Save & Connect</button>
+        <button class="btn ghost sm" id="server-test-btn">Test Push</button>
+      </div>
+      <div style="font-size:12px;margin-top:10px;font-family:var(--font-mono)" id="server-msg"></div>
+    </div>
+
+    <div class="sec-label">App Info</div>
+    <div class="card">
+      <div class="set-row">
+        <div class="set-lbl">Last Sync</div>
+        <div style="font-size:13px;font-family:var(--font-mono);color:var(--tx2)" id="last-sync">Never</div>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl">Notification Status</div>
+        <div style="font-size:13px;font-family:var(--font-mono);color:var(--tx2)" id="notif-status">—</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ALERTS -->
+  <div class="page" id="page-alerts">
+
+    <div class="card" id="alerts-perm-card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:28px">🔔</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600;margin-bottom:3px">Notification Permission</div><div style="font-size:11px;color:var(--tx3);font-family:var(--font-mono)" id="alerts-perm-status">Checking...</div></div>
+        <button class="btn primary sm" id="alerts-perm-btn">Enable</button>
+      </div>
+    </div>
+
+    <div class="sec-label">Global Settings</div>
+    <div class="card">
+      <div class="alert-row"><div class="alert-row-info"><div class="alert-row-name">Daily Check-In</div><div class="alert-row-sub">Scan bills and vaults every day</div></div><label class="tog-wrap"><input type="checkbox" id="ag-daily" onchange="saveAlertGlobals()"/><span class="tog"></span></label></div>
+      <div class="alert-sub-row" id="ag-daily-time-row"><span class="alert-sub-lbl">Time</span><input type="time" class="inp" id="ag-daily-time" value="09:00" onchange="saveAlertGlobals()" style="width:120px;padding:6px 10px;font-size:13px"/></div>
+      <div class="alert-row" style="border-top:1px solid var(--br);padding-top:14px"><div class="alert-row-info"><div class="alert-row-name">Low Balance Warning</div><div class="alert-row-sub">Alert when leftover drops below threshold</div></div><label class="tog-wrap"><input type="checkbox" id="ag-lowbal" onchange="saveAlertGlobals()"/><span class="tog"></span></label></div>
+      <div class="alert-sub-row" id="ag-lowbal-row"><span class="alert-sub-lbl">Threshold ($)</span><input type="number" inputmode="decimal" class="inp" id="ag-lowbal-amt" placeholder="500" onchange="saveAlertGlobals()" style="width:120px;padding:6px 10px;font-size:13px"/></div>
+    </div>
+
+    <div class="sec-label">Bill Reminders</div>
+    <div class="card" id="alert-bills-list"><div class="empty"><div class="ei">💳</div>Sync first to configure bill alerts</div></div>
+
+    <div class="sec-label">Vault Alerts</div>
+    <div class="card" id="alert-vaults-list"><div class="empty"><div class="ei">🏦</div>No vaults yet</div></div>
+
+    <button class="btn gold full" id="alerts-test-btn" style="margin-top:4px">🧪 Fire Test Notification Now</button>
+
+  </div>
+
+</div><!-- /pages -->
+
+
+<nav class="nav">
+  <button class="nav-btn active" data-page="dash"><span class="ic">◻</span><span>Dash</span><div class="nav-dot"></div></button>
+  <button class="nav-btn" data-page="joint"><span class="ic">🤝</span><span>Joint</span><div class="nav-dot"></div></button>
+  <button class="nav-btn" data-page="bills"><span class="ic">💳</span><span>Bills</span><div class="nav-dot"></div></button>
+  <button class="nav-btn" data-page="vaults"><span class="ic">🏦</span><span>Vaults</span><div class="nav-dot"></div></button>
+  <button class="nav-btn" data-page="alerts"><span class="ic">🔔</span><span>Alerts</span><div class="nav-dot"></div></button>
+  <button class="nav-btn" data-page="settings"><span class="ic">⚙</span><span>More</span><div class="nav-dot"></div></button>
+</nav>
+</div><!-- /app -->
+
+<script>
+// ============================================================
+// STATE & STORAGE
+// ============================================================
+var SK={key:'ebk',jid:'ejid',pid:'epid',state:'ebstate',lastSync:'ebsync'};
+var S={
+  income:0,blowTarget:0,bills:[],vaults:[],
+  jointBills:[],key:'',jid:'',pid:'6a225673f5f4af5e29bbfa10',lastSync:'',
+  dirty:false,syncing:false
+};
+var snap=null;
+var _selectedVaultType='trip';
+
+function sGet(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)||getCookie(k)||'';}catch(e){return '';}}
+function sSet(k,v){try{localStorage.setItem(k,v);}catch(e){}try{sessionStorage.setItem(k,v);}catch(e){}setCookie(k,v,365);}
+function setCookie(n,v,d){var e=new Date();e.setTime(e.getTime()+d*864e5);document.cookie=n+'='+encodeURIComponent(v)+';expires='+e.toUTCString()+';path=/;SameSite=Lax';}
+function getCookie(n){var c=document.cookie.split(';');for(var i=0;i<c.length;i++){var p=c[i].trim();if(p.startsWith(n+'='))return decodeURIComponent(p.substring(n.length+1));}return '';}
+
+function loadStorage(){
+  S.key=sGet(SK.key);S.jid=sGet(SK.jid);S.pid=sGet(SK.pid);S.lastSync=sGet(SK.lastSync);
+  var raw=sGet(SK.state);
+  if(raw){try{var d=JSON.parse(raw);var st=d.state||d;
+    S.income=st.income||0;S.blowTarget=st.blowTarget||0;
+    S.bills=st.bills||[];S.vaults=st.vaults||[];
+  }catch(e){}}
+}
+function saveStorage(){
+  sSet(SK.state,JSON.stringify(personalData()));
+  if(S.lastSync)sSet(SK.lastSync,S.lastSync);
+}
+function personalData(){
+  return{state:{income:S.income,blowTarget:S.blowTarget,bills:S.bills,vaults:S.vaults},ts:Date.now()};
+}
+
+// ============================================================
+// JSONBin API
+// ============================================================
+var JB='https://api.jsonbin.io/v3';
+function jbHeaders(){return{'Content-Type':'application/json','X-Master-Key':S.key,'X-Bin-Meta':false};}
+function jbRead(id){return fetch(JB+'/b/'+id+'/latest',{headers:jbHeaders()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){return j.record||j;});}
+function jbWrite(id,data){return fetch(JB+'/b/'+id,{method:'PUT',headers:jbHeaders(),body:JSON.stringify(data)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+function jbCreate(data){return fetch(JB+'/b',{method:'POST',headers:Object.assign(jbHeaders(),{'X-Bin-Name':'earon-budget','X-Bin-Private':true}),body:JSON.stringify(data)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){return j.metadata.id;});}
+
+function parseJoint(rec){
+  var st=rec.state||rec;var bills=st.bills||[];
+  return bills.map(function(b){
+    var ep=b.earonPct!=null?b.earonPct:(b.ePct!=null?b.ePct:50);
+    return{name:b.name,amt:b.amt,cat:b.cat,dueDay:b.dueDay,ePct:ep,share:Math.round((b.amt||0)*(ep/100)*100)/100};
+  });
+}
+
+// ============================================================
+// VAULT HELPERS
+// ============================================================
+var VAULT_COLORS={trip:'var(--blue)',emergency:'var(--green)',splurge:'var(--gold)',investment:'var(--purple)',custom:'var(--cyan)'};
+
+function vaultETA(v){
+  if(!v.goal||v.goal===0)return null;
+  var remaining=(v.goal||0)-(v.current||0);
+  if(remaining<=0)return{text:'Goal reached! 🎉',status:'done',months:0};
+  if(!v.monthly||v.monthly===0){
+    if(v.targetDate){
+      var d=new Date(v.targetDate);var now=new Date();
+      var months=Math.ceil((d-now)/2592e6);
+      return{text:'No monthly set · '+months+' mo left',status:'behind',months:months};
+    }
+    return{text:'Set a monthly contribution',status:'behind',months:null};
+  }
+  var months=Math.ceil(remaining/v.monthly);
+  if(v.targetDate){
+    var td=new Date(v.targetDate);var now2=new Date();
+    var moLeft=Math.ceil((td-now2)/2592e6);
+    var needed=Math.ceil(remaining/moLeft);
+    if(moLeft<=0)return{text:'Past target date',status:'behind',months:months};
+    var status=needed<=v.monthly?'on-track':'behind';
+    return{text:months+' mo to goal · '+moLeft+' mo to target',status:status,months:months};
+  }
+  var eta=new Date();eta.setMonth(eta.getMonth()+months);
+  var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return{text:mo[eta.getMonth()]+' '+eta.getFullYear()+' · '+months+' months away',status:'on-track',months:months};
+}
+
+function buildRingSVG(pct,color){
+  var r=30;var circ=2*Math.PI*r;
+  var fill=circ*(1-Math.min(pct,100)/100);
+  return '<svg width="72" height="72" viewBox="0 0 72 72"><circle class="vault-ring-bg" cx="36" cy="36" r="'+r+'"/><circle class="vault-ring-fill" cx="36" cy="36" r="'+r+'" stroke="'+color+'" stroke-dasharray="'+circ+'" stroke-dashoffset="'+fill+'"/></svg>';
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render(){
+  var t=calc();
+  var ss=g('sync-status');
+  if(S.dirty){ss.textContent='● Unsynced';ss.className='dirty';}
+  else if(S.lastSync){
+    var d=new Date(S.lastSync);
+    ss.textContent='Synced '+d.toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    ss.className='synced';
+  }else{ss.textContent='Not synced';ss.className='';}
+  g('discard-btn').style.display=S.dirty?'':'none';
+
+  g('k-income').textContent=fmtUSD(S.income);
+  g('k-bills').textContent=fmtUSD(t.jointShare+t.personalTot);
+  g('k-vaults').textContent=fmtUSD(t.vaultsTot);
+  var kl=g('k-left');kl.textContent=fmtSgn(t.leftover);kl.className='kpi-val '+(t.leftover>=0?'g':'r');
+
+  var bn=g('blow-num');bn.textContent=fmtSgn(t.leftover);bn.className='blow-num '+(t.leftover>=0?'g':'r');
+  g('blow-target-val').textContent=fmtUSD(S.blowTarget);
+  var blowPct=S.blowTarget>0?Math.min(100,Math.max(0,(t.leftover/S.blowTarget)*100)):0;
+  g('blow-bar').style.width=blowPct+'%';
+
+  g('s-income').textContent=fmtUSD(S.income);
+  g('s-joint').textContent='−'+fmtUSD(t.jointShare);
+  g('s-personal').textContent='−'+fmtUSD(t.personalTot);
+  g('s-vaults').textContent='−'+fmtUSD(t.vaultsTot);
+  var sr=g('s-remain');sr.textContent=fmtSgn(t.leftover);sr.className='val '+(t.leftover>=0?'g':'r');
+
+  var tot=S.bills.length;
+  g('paid-count').textContent=t.paidCount+' / '+tot;
+  g('paid-bar').style.width=(tot>0?(t.paidCount/tot*100):0)+'%';
+  g('paid-amt').textContent=fmtUSD(t.paidAmt);
+  g('unpaid-amt').textContent=fmtUSD(t.unpaidAmt);
+
+  g('joint-total').textContent=fmtUSD(t.jointShare);
+  g('joint-sub').textContent='of '+fmtUSD(t.jTotal)+' total household';
+  g('vaults-total').textContent=fmtUSD(t.vaultsTot);
+  g('vaults-total-saved').textContent=fmtUSD(t.vaultsSaved)+' saved across all vaults';
+
+  g('inc-disp').textContent=fmtUSD(S.income);
+  g('blow-disp').textContent=fmtUSD(S.blowTarget);
+  g('key-inp').value=S.key;
+  g('joint-id-inp').value=S.jid;
+  g('personal-id-inp').value=S.pid;
+  g('pid-display').textContent=S.pid||'Not created yet';
+  g('last-sync').textContent=S.lastSync?new Date(S.lastSync).toLocaleString():'Never';
+
+  renderJoint();renderBills();renderVaults();renderUpcoming();
+  updateSyncBtn();
+  updateNotifStatus();
+}
+
+function renderJoint(){
+  var el=g('joint-list');
+  if(!S.jointBills.length){el.innerHTML='<div class="empty"><div class="ei">🔗</div>Tap Sync to load joint bills</div>';return;}
+  var today=new Date().getDate();
+  var html=S.jointBills.filter(function(b){return b.ePct>0;}).map(function(b){
+    var diff=b.dueDay?b.dueDay-today:null;var soon=diff!==null&&diff>=0&&diff<=3;
+    var dueTxt=b.dueDay?'Due '+b.dueDay+ordinal(b.dueDay):'';
+    return '<div class="bill-row"><div class="bill-info"><div class="bill-name">'+esc(b.name)+'</div><div class="bill-meta"><span class="cat-pill">'+esc(b.cat)+'</span>'+(dueTxt?' <span class="due-badge'+(soon?' soon':'')+'">'+dueTxt+'</span>':'')+'</div></div><div class="bill-right"><div class="bill-amt">'+fmtUSD(b.share)+'</div><div style="font-size:10px;color:var(--tx3);font-family:var(--font-mono)">'+b.ePct+'% of '+fmtUSD(b.amt)+'</div></div></div>';
+  }).join('');
+  el.innerHTML=html||'<div class="empty"><div class="ei">✓</div>No bills assigned to you</div>';
+}
+
+function renderBills(){
+  var el=g('bills-list');
+  if(!S.bills.length){el.innerHTML='<div class="empty"><div class="ei">💳</div>No personal bills yet</div>';return;}
+  var today=new Date().getDate();
+  el.innerHTML=S.bills.map(function(b,i){
+    var diff=b.dueDay?b.dueDay-today:null;
+    var soon=diff!==null&&diff>=0&&diff<=3;
+    var overdue=diff!==null&&diff<0;
+    var dueTxt=b.dueDay?'Due '+b.dueDay+ordinal(b.dueDay):'';
+    return '<div class="bill-row"><button class="chk'+(b.paid?' paid':'')+'" onclick="toggleBill('+i+')">'+(b.paid?'✓':'')+'</button><div class="bill-info"><input class="bill-name-inp" value="'+esc(b.name)+'" onchange="renameBill('+i+',this.value)"/><div class="bill-meta"><span class="cat-pill">'+esc(b.cat)+'</span>'+(dueTxt?' <span class="due-badge'+(overdue?' overdue':soon?' soon':'')+'">'+dueTxt+'</span>':'')+'</div></div><div style="display:flex;align-items:center;gap:8px"><div class="bill-right"><div class="bill-amt'+(b.paid?' paid':'')+'">'+fmtUSD(b.amt)+'</div></div><span class="del" onclick="deleteBill('+i+')">✕</span></div></div>';
+  }).join('');
+}
+
+function renderVaults(){
+  var el=g('vaults-list');
+  if(!S.vaults.length){
+    el.innerHTML='<div class="empty" style="padding:40px 16px"><div class="ei">🏦</div><div>No vaults yet</div><div style="font-size:12px;margin-top:6px;color:var(--tx3)">Create a vault to start saving for trips & goals</div></div>';
+    return;
+  }
+  el.innerHTML=S.vaults.map(function(v,i){
+    var pct=v.goal>0?Math.min(100,((v.current||0)/v.goal)*100):0;
+    var type=v.type||'custom';
+    var color=VAULT_COLORS[type]||VAULT_COLORS.custom;
+    var eta=vaultETA(v);
+    var remaining=(v.goal||0)-(v.current||0);
+    var ringHTML=buildRingSVG(pct,color);
+    var typeLabels={trip:'Trip',emergency:'Emergency',splurge:'Splurge',investment:'Investment',custom:'Custom'};
+    var typeEmojis={trip:'🧳',emergency:'🛡️',splurge:'💸',investment:'📈',custom:'🏦'};
+
+    return '<div class="vault-card type-'+type+'">'+
+      '<div class="vault-header">'+
+        '<div class="vault-header-left">'+
+          '<span class="vault-emoji">'+(typeEmojis[type]||'🏦')+'</span>'+
+          '<div class="vault-name">'+esc(v.name)+'</div>'+
+          '<span class="vault-type-badge '+type+'">'+(typeLabels[type]||'Custom')+'</span>'+
+        '</div>'+
+        '<div class="vault-ring-wrap">'+ringHTML+
+          '<div class="vault-ring-text">'+
+            '<div class="vault-ring-pct" style="color:'+color+'">'+Math.round(pct)+'%</div>'+
+            '<div class="vault-ring-done">done</div>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      (eta?'<div class="vault-eta"><div class="vault-eta-dot '+eta.status+'"></div><span style="color:var(--tx2)">'+esc(eta.text)+'</span></div>':'')+
+      '<div class="vault-stats">'+
+        '<div class="vault-stat"><div class="vault-stat-lbl">Saved</div><div class="vault-stat-val" style="color:'+color+'">'+fmtUSD(v.current||0)+'</div></div>'+
+        '<div class="vault-stat"><div class="vault-stat-lbl">Goal</div><div class="vault-stat-val">'+fmtUSD(v.goal||0)+'</div></div>'+
+        '<div class="vault-stat"><div class="vault-stat-lbl">Monthly</div><div class="vault-stat-val">'+fmtUSD(v.monthly||0)+'</div></div>'+
+      '</div>'+
+      '<div class="vault-prog"><div class="vault-prog-fill" style="width:'+pct+'%;background:'+color+'"></div></div>'+
+      '<div class="vault-add-row">'+
+        '<span style="font-size:11px;color:var(--tx3);white-space:nowrap;font-family:var(--font-mono)">Add:</span>'+
+        '<input type="number" inputmode="decimal" class="inp" id="vadd-'+i+'" placeholder="$0"/>'+
+        '<button class="btn primary sm" onclick="addToVault('+i+')">＋</button>'+
+        '<button class="btn sm" style="background:var(--s2);border:1px solid var(--br);color:var(--tx3);padding:7px 10px" onclick="deleteVault('+i+')">✕</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function renderUpcoming(){
+  var today=new Date().getDate();
+  var upcoming=S.bills.filter(function(b){
+    if(b.paid)return false;
+    var diff=b.dueDay?b.dueDay-today:null;
+    return diff!==null&&diff>=0&&diff<=3;
+  });
+  var el=g('upcoming-bills');var lbl=g('upcoming-label');
+  if(!upcoming.length){el.style.display='none';lbl.style.display='none';return;}
+  lbl.style.display='';el.style.display='';
+  el.innerHTML=upcoming.map(function(b){
+    var diff=b.dueDay-today;
+    var urgency=diff===0?'Today!':diff===1?'Tomorrow':'In '+diff+' days';
+    return '<div class="bill-row"><div class="bill-info"><div class="bill-name">'+esc(b.name)+'</div><div class="bill-meta"><span class="cat-pill">'+esc(b.cat)+'</span></div></div><div style="text-align:right"><div style="font-size:14px;font-weight:600;font-family:var(--font-mono);color:var(--gold)">'+fmtUSD(b.amt)+'</div><div style="font-size:11px;color:var(--gold);font-family:var(--font-mono)">'+urgency+'</div></div></div>';
+  }).join('');
+}
+
+// ============================================================
+// CALCULATIONS
+// ============================================================
+function calc(){
+  var jointShare=S.jointBills.reduce(function(a,b){return a+b.share;},0);
+  var personalTot=S.bills.reduce(function(a,b){return a+(b.amt||0);},0);
+  var vaultsTot=S.vaults.reduce(function(a,v){return a+(v.monthly||0);},0);
+  var vaultsSaved=S.vaults.reduce(function(a,v){return a+(v.current||0);},0);
+  var leftover=S.income-jointShare-personalTot-vaultsTot;
+  var paidAmt=S.bills.filter(function(b){return b.paid;}).reduce(function(a,b){return a+(b.amt||0);},0);
+  var unpaidAmt=S.bills.filter(function(b){return!b.paid;}).reduce(function(a,b){return a+(b.amt||0);},0);
+  var paidCount=S.bills.filter(function(b){return b.paid;}).length;
+  var jTotal=S.jointBills.reduce(function(a,b){return a+(b.amt||0);},0);
+  return{jointShare:jointShare,personalTot:personalTot,vaultsTot:vaultsTot,vaultsSaved:vaultsSaved,
+    leftover:leftover,paidAmt:paidAmt,unpaidAmt:unpaidAmt,paidCount:paidCount,jTotal:jTotal};
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function markDirty(){S.dirty=true;saveStorage();updateSyncBtn();g('discard-btn').style.display='';}
+function toggleBill(i){S.bills[i].paid=!S.bills[i].paid;markDirty();render();}
+function renameBill(i,v){S.bills[i].name=v;markDirty();}
+function deleteBill(i){S.bills.splice(i,1);markDirty();render();}
+
+function addBill(){
+  var name=g('new-name').value.trim();var amt=parseFloat(g('new-amt').value);
+  var cat=g('new-cat').value;var due=parseInt(g('new-due').value)||null;
+  if(!name||isNaN(amt)||amt<=0){toast('Enter a name and amount');return;}
+  S.bills.push({name:name,amt:amt,cat:cat,dueDay:due,paid:false});
+  g('new-name').value='';g('new-amt').value='';g('new-due').value='';
+  markDirty();render();toast('Bill added ✓');
+}
+
+function addToVault(i){
+  var el=g('vadd-'+i);var amt=parseFloat(el.value);
+  if(isNaN(amt)||amt<=0){toast('Enter an amount');return;}
+  S.vaults[i].current=(S.vaults[i].current||0)+amt;el.value='';markDirty();render();
+  toast('+'+fmtUSD(amt)+' added to '+S.vaults[i].name+' 💰');
+}
+function deleteVault(i){if(confirm('Delete "'+S.vaults[i].name+'"?')){S.vaults.splice(i,1);markDirty();render();}}
+
+function saveVault(){
+  var name=g('vf-name').value.trim();
+  var goal=parseFloat(g('vf-goal').value)||0;
+  var monthly=parseFloat(g('vf-monthly').value)||0;
+  var current=parseFloat(g('vf-current').value)||0;
+  var targetDate=g('vf-date').value||null;
+  if(!name){toast('Enter a vault name');return;}
+  S.vaults.push({name:name,type:_selectedVaultType,goal:goal,monthly:monthly,current:current,targetDate:targetDate});
+  ['vf-name','vf-goal','vf-monthly','vf-current','vf-date'].forEach(function(id){g(id).value='';});
+  g('vault-form').classList.remove('open');
+  markDirty();render();toast(name+' vault created 🏦');
+}
+
+function discard(){
+  if(!snap){toast('Nothing to discard');return;}
+  try{var d=JSON.parse(snap);var st=d.state||d;
+    S.income=st.income;S.blowTarget=st.blowTarget;S.bills=st.bills;S.vaults=st.vaults||[];
+    S.dirty=false;saveStorage();render();toast('Changes discarded');
+  }catch(e){toast('Discard failed');}
+}
+
+// ============================================================
+// SYNC
+// ============================================================
+function updateSyncBtn(){
+  var btn=g('sync-btn');
+  if(S.syncing){g('sync-lbl').textContent='Syncing…';btn.className='sync-btn spinning';}
+  else if(S.dirty){g('sync-lbl').textContent='Sync now';btn.className='sync-btn';}
+  else{g('sync-lbl').textContent='Sync';btn.className='sync-btn idle';}
+}
+
+function doSync(){
+  if(!S.key){toast('Enter your API key in Settings first');goPage('settings');return;}
+  if(S.syncing)return;
+  S.syncing=true;showOverlay('Reading joint bills…');updateSyncBtn();
+  var p=Promise.resolve();
+  if(S.jid){
+    p=p.then(function(){
+      return jbRead(S.jid).then(function(rec){
+        S.jointBills=parseJoint(rec);
+        var st=rec.state||rec;if(st.earonInc)S.income=st.earonInc;
+      }).catch(function(e){toast('Joint bin: '+e.message);});
+    });
+  }
+  if(!S.pid){toast('No personal bin ID set — check Settings');S.syncing=false;hideOverlay();return;}
+  {
+    p=p.then(function(){showOverlay("Pulling latest data first…");return jbRead(S.pid).then(function(rec){var st=rec.state||rec;var localBills=S.bills.length;var cloudBills=(st.bills||[]).length;if(localBills===0&&cloudBills>0){S.bills=st.bills;S.vaults=st.vaults||[];S.income=st.income||S.income;S.blowTarget=st.blowTarget||S.blowTarget;render();}}).catch(function(){});});
+    p=p.then(function(){showOverlay("Saving your data…");return jbWrite(S.pid,personalData());});
+  }
+  p.then(function(){
+    S.lastSync=new Date().toISOString();S.dirty=false;snap=JSON.stringify(personalData());saveStorage();toast('Synced ✓');
+  }).catch(function(e){toast('Sync error: '+e.message);console.error(e);
+  }).finally(function(){S.syncing=false;hideOverlay();render();});
+}
+
+function pullCloud(){
+  if(!S.key||!S.pid)return;
+  showOverlay('Pulling latest…');
+  jbRead(S.pid).then(function(rec){
+    var st=rec.state||rec;
+    S.income=st.income||0;S.blowTarget=st.blowTarget||0;
+    S.bills=st.bills||[];S.vaults=st.vaults||[];
+    if(S.jid){return jbRead(S.jid).then(function(jrec){S.jointBills=parseJoint(jrec);var jst=jrec.state||jrec;if(jst.earonInc)S.income=jst.earonInc;}).catch(function(){});}
+  }).then(function(){
+    S.lastSync=new Date().toISOString();S.dirty=false;snap=JSON.stringify(personalData());saveStorage();toast('Up to date ✓');
+  }).catch(function(e){toast('Pull failed: '+e.message);}).finally(function(){hideOverlay();render();});
+}
+
+function saveServerURL(){
+  var url=g("server-url-inp").value.trim().replace(/\/$/,"");
+  if(!url){toast("Enter a Railway URL");return;}
+  SERVER_URL=url;sSet("eb-server-url",url);
+  var msg=g("server-msg");msg.textContent="Connecting…";msg.style.color="var(--tx3)";
+  fetch(url+"/")
+    .then(function(r){return r.json();})
+    .then(function(d){
+      msg.textContent="✓ "+d.message;msg.style.color="var(--green)";
+      toast("Server connected!");
+      if("serviceWorker" in navigator){navigator.serviceWorker.ready.then(subscribeToPush);}
+    }).catch(function(e){
+      msg.textContent="✗ Could not reach server";msg.style.color="var(--red)";
+    });
+}
+
+function testServerPush(){
+  if(!serverReady()){toast("Save a server URL first");return;}
+  var msg=g("server-msg");
+  fetch(SERVER_URL+"/notify/test",{method:"POST"})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.success){msg.textContent="✓ Test push sent — check your phone!";msg.style.color="var(--green)";toast("Test push fired! 🔔");}
+      else{msg.textContent="✗ Push failed: "+d.reason;msg.style.color="var(--red)";}
+    }).catch(function(e){
+      msg.textContent="✗ Server unreachable";msg.style.color="var(--red)";
+    });
+}
+
+function saveSettings(){
+  S.key=g('key-inp').value.trim();S.jid=g('joint-id-inp').value.trim();S.pid=g('personal-id-inp').value.trim();
+  sSet(SK.key,S.key);sSet(SK.jid,S.jid);if(S.pid)sSet(SK.pid,S.pid);
+  var msg=g('settings-msg');msg.textContent='Testing…';msg.style.color='var(--tx3)';
+  if(S.key&&S.jid){
+    jbRead(S.jid).then(function(){msg.textContent='✓ Connected to joint bin';msg.style.color='var(--green)';toast('Settings saved');render();
+    }).catch(function(e){msg.textContent='✗ '+e.message;msg.style.color='var(--red)';});
+  }else{msg.textContent='Saved — enter API key to test';msg.style.color='var(--tx3)';toast('Settings saved');render();}
+}
+
+// ============================================================
+// NOTIFICATIONS (Web Push / iOS PWA)
+// ============================================================
+function updateNotifStatus(){
+  var statusEl=g('notif-status');
+  var btn=g('notif-btn');
+  if(!('Notification' in window)){
+    statusEl.textContent='Open from home screen icon to enable';
+    statusEl.style.color='var(--gold)';
+    btn.textContent='Enable';btn.disabled=false;btn.style.opacity='1';
+    return;
+  }
+  var perm=Notification.permission;
+  if(perm==='granted'){
+    statusEl.textContent='✓ Enabled';statusEl.style.color='var(--green)';
+    btn.textContent='✓ On';btn.disabled=true;btn.style.opacity='.5';
+  } else if(perm==='denied'){
+    statusEl.textContent='Blocked — go to iOS Settings → Safari → Notifications';
+    statusEl.style.color='var(--red)';
+    btn.textContent='Blocked';btn.disabled=true;btn.style.opacity='.5';
+  } else {
+    statusEl.textContent='Not enabled yet — tap Enable below';
+    statusEl.style.color='var(--tx2)';
+    btn.textContent='Enable';btn.disabled=false;btn.style.opacity='1';
+  }
+}
+
+function requestNotifications(){
+  if(!('Notification' in window)){toast('Notifications not supported here');return;}
+  if(Notification.permission==='granted'){scheduleBillReminders();toast('Reminders updated ✓');updateNotifStatus();return;}
+  Notification.requestPermission().then(function(perm){
+    if(perm==='granted'){toast('Notifications enabled! 🔔');scheduleBillReminders();updateNotifStatus();}
+    else{toast('Permission denied');updateNotifStatus();}
+  });
+}
+
+function scheduleBillReminders(){
+  // Check for bills due in 1-3 days and show immediate notification as confirmation
+  var today=new Date().getDate();
+  var soon=S.bills.filter(function(b){return!b.paid&&b.dueDay&&b.dueDay-today>=0&&b.dueDay-today<=3;});
+  if(soon.length>0){
+    var names=soon.map(function(b){return b.name+'  '+fmtUSD(b.amt);}).join('\n');
+    new Notification('Bills Due Soon 💳',{body:names,icon:'/icon-192.png',badge:'/icon-192.png'});
+  }else{
+    new Notification('Budget Reminders Active 🔔',{body:'No bills due in the next 3 days. Nice!',icon:'/icon-192.png'});
+  }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function goPage(name){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  var pg=document.getElementById('page-'+name);if(pg)pg.classList.add('active');
+  var nb=document.querySelector('.nav-btn[data-page="'+name+'"]');if(nb)nb.classList.add('active');
+}
+var _tt;
+function toast(msg){var el=g('toast');el.textContent=msg;el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(function(){el.classList.remove('show');},2800);}
+function showOverlay(msg){g('overlay-txt').textContent=msg;g('overlay').classList.add('show');}
+function hideOverlay(){g('overlay').classList.remove('show');}
+function fmtUSD(n){if(n==null||isNaN(n))return'—';return'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function fmtSgn(n){if(n==null||isNaN(n))return'—';return(n<0?'-':'')+fmtUSD(n);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ordinal(n){var s=['th','st','nd','rd'];var v=n%100;return s[(v-20)%10]||s[v]||s[0];}
+function g(id){return document.getElementById(id);}
+
+function makeInlineEdit(editId,formId,inpId,saveId,getter,setter){
+  g(editId).addEventListener('click',function(){var f=g(formId);var open=f.classList.toggle('open');if(open){g(inpId).value=getter()||'';g(inpId).focus();}});
+  var doSave=function(){var v=parseFloat(g(inpId).value);if(!isNaN(v)&&v>=0){setter(v);g(formId).classList.remove('open');markDirty();render();}};
+  g(saveId).addEventListener('click',doSave);
+  g(inpId).addEventListener('keydown',function(e){if(e.key==='Enter')doSave();});
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded',function(){
+  loadStorage();
+  snap=JSON.stringify(personalData());
+
+  document.querySelectorAll('.nav-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){goPage(btn.dataset.page);if(btn.dataset.page==='alerts'){if(!alertSettings.globals)loadAlertSettings();renderAlerts();}});
+  });
+
+  g('sync-btn').addEventListener('click',doSync);
+  g('discard-btn').addEventListener('click',discard);
+  g('add-bill-btn').addEventListener('click',addBill);
+  g('new-amt').addEventListener('keydown',function(e){if(e.key==='Enter')addBill();});
+  g('add-vault-btn').addEventListener('click',function(){g('vault-form').classList.toggle('open');});
+  g('save-vault-btn').addEventListener('click',saveVault);
+  g('cancel-vault-btn').addEventListener('click',function(){g('vault-form').classList.remove('open');});
+  g('settings-save').addEventListener('click',saveSettings);
+  g('settings-reset').addEventListener('click',function(){
+    if(confirm('Reset all data and settings?')){Object.values(SK).forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});location.reload();}
+  });
+  g('notif-btn').addEventListener('click',requestNotifications);
+  g('alerts-perm-btn').addEventListener('click',requestNotifications);
+  g('server-url-save').addEventListener('click',saveServerURL);
+  g('server-test-btn').addEventListener('click',testServerPush);
+  // Load saved server URL
+  var savedURL=sGet('eb-server-url');
+  if(savedURL){SERVER_URL=savedURL;g('server-url-inp').value=savedURL;}
+  g("alerts-perm-btn").addEventListener("click", requestNotifications);
+  g("alerts-test-btn").addEventListener("click", fireTestNotification);
+  loadAlertSettings();
+
+  // Vault type picker
+  document.querySelectorAll('.type-opt').forEach(function(opt){
+    opt.addEventListener('click',function(){
+      document.querySelectorAll('.type-opt').forEach(function(o){o.classList.remove('selected');});
+      opt.classList.add('selected');_selectedVaultType=opt.dataset.type;
+    });
+  });
+
+  makeInlineEdit('inc-edit','inc-form','inc-inp','inc-save',function(){return S.income;},function(v){S.income=v;});
+  makeInlineEdit('blow-edit','blow-form','blow-inp','blow-save',function(){return S.blowTarget;},function(v){S.blowTarget=v;});
+
+  render();
+  if(S.key&&S.pid)pullCloud();
+
+
+// ============================================================
+// ALERT SETTINGS ENGINE
+// ============================================================
+var ALERT_KEY = 'eb-alerts';
+var alertSettings = {};
+
+var FREQ_OPTIONS = [
+  {val:'off',   label:'Off'},
+  {val:'day1',  label:'1 day before'},
+  {val:'day3',  label:'3 days before'},
+  {val:'day7',  label:'7 days before'},
+  {val:'day1+3',label:'1 & 3 days'},
+  {val:'day3+7',label:'3 & 7 days'},
+  {val:'weekly',label:'Weekly'},
+  {val:'monthly',label:'Monthly'}
+];
+
+var VAULT_FREQ_OPTIONS = [
+  {val:'off',     label:'Off'},
+  {val:'weekly',  label:'Weekly update'},
+  {val:'monthly', label:'Monthly update'},
+  {val:'pct25',   label:'At 25% done'},
+  {val:'pct50',   label:'At 50% done'},
+  {val:'pct75',   label:'At 75% done'},
+  {val:'goal',    label:'Goal reached'},
+  {val:'eta',     label:'ETA changed'}
+];
+
+function loadAlertSettings() {
+  try {
+    var raw = sGet(ALERT_KEY);
+    alertSettings = raw ? JSON.parse(raw) : {};
+  } catch(e) { alertSettings = {}; }
+  // defaults
+  if (!alertSettings.globals) alertSettings.globals = {daily:false, dailyTime:'09:00', lowbal:false, lowbalAmt:500};
+  if (!alertSettings.bills) alertSettings.bills = {};
+  if (!alertSettings.vaults) alertSettings.vaults = {};
+}
+
+function saveAlertSettings() {
+  sSet(ALERT_KEY, JSON.stringify(alertSettings));
+}
+
+function saveAlertGlobals() {
+  var g = alertSettings.globals;
+  g.daily = document.getElementById('ag-daily').checked;
+  g.dailyTime = document.getElementById('ag-daily-time').value;
+  g.lowbal = document.getElementById('ag-lowbal').checked;
+  g.lowbalAmt = parseFloat(document.getElementById('ag-lowbal-amt').value) || 500;
+  document.getElementById('ag-daily-time-row').style.display = g.daily ? 'flex' : 'none';
+  document.getElementById('ag-lowbal-row').style.display = g.lowbal ? 'flex' : 'none';
+  saveAlertSettings();
+  toast('Alert settings saved ✓');
+}
+
+function getBillAlertFreq(billName) {
+  return (alertSettings.bills[billName] && alertSettings.bills[billName].freq) || 'day3';
+}
+function getBillAlertOn(billName) {
+  var s = alertSettings.bills[billName];
+  return s ? (s.on !== false) : true; // default on
+}
+function getVaultAlertFreq(vaultName) {
+  return (alertSettings.vaults[vaultName] && alertSettings.vaults[vaultName].freq) || 'monthly';
+}
+function getVaultAlertOn(vaultName) {
+  var s = alertSettings.vaults[vaultName];
+  return s ? (s.on !== false) : true;
+}
+
+function setBillAlert(billName, field, value) {
+  if (!alertSettings.bills[billName]) alertSettings.bills[billName] = {on:true, freq:'day3'};
+  alertSettings.bills[billName][field] = value;
+  saveAlertSettings();
+}
+function setVaultAlert(vaultName, field, value) {
+  if (!alertSettings.vaults[vaultName]) alertSettings.vaults[vaultName] = {on:true, freq:'monthly'};
+  alertSettings.vaults[vaultName][field] = value;
+  saveAlertSettings();
+}
+
+function freqSelectHTML(id, options, currentVal, onchangeFn) {
+  var opts = options.map(function(o) {
+    return '<option value="'+o.val+'"'+(currentVal===o.val?' selected':'')+'>'+o.label+'</option>';
+  }).join('');
+  return '<select class="freq-select" id="'+id+'" onchange="'+onchangeFn+'">'+opts+'</select>';
+}
+
+function renderAlerts() {
+  if (!alertSettings || !alertSettings.globals) { loadAlertSettings(); }
+  // Permission status
+  var permStatus = document.getElementById('alerts-perm-status');
+  var permBtn = document.getElementById('alerts-perm-btn');
+  if (!('Notification' in window)) {
+    permStatus.textContent = 'Open from home screen to enable';
+    permStatus.style.color = 'var(--gold)';
+    permBtn.textContent = 'Enable'; permBtn.disabled = false;
+  } else {
+    var perm = Notification.permission;
+    if (perm === 'granted') {
+      permStatus.textContent = '✓ Notifications enabled';
+      permStatus.style.color = 'var(--green)';
+      permBtn.textContent = '✓ On'; permBtn.disabled = true; permBtn.style.opacity = '.5';
+    } else if (perm === 'denied') {
+      permStatus.textContent = 'Blocked — check iOS Settings';
+      permStatus.style.color = 'var(--red)';
+      permBtn.textContent = 'Blocked'; permBtn.disabled = true; permBtn.style.opacity = '.5';
+    } else {
+      permStatus.textContent = 'Tap Enable to get bill & vault alerts';
+      permStatus.style.color = 'var(--tx2)';
+      permBtn.textContent = 'Enable'; permBtn.disabled = false; permBtn.style.opacity = '1';
+    }
+  }
+
+  // Global toggles
+  var gl = alertSettings.globals;
+  document.getElementById('ag-daily').checked = gl.daily;
+  document.getElementById('ag-daily-time').value = gl.dailyTime || '09:00';
+  document.getElementById('ag-lowbal').checked = gl.lowbal;
+  document.getElementById('ag-lowbal-amt').value = gl.lowbalAmt || 500;
+  document.getElementById('ag-daily-time-row').style.display = gl.daily ? 'flex' : 'none';
+  document.getElementById('ag-lowbal-row').style.display = gl.lowbal ? 'flex' : 'none';
+
+  // Bill alerts list
+  var billEl = document.getElementById('alert-bills-list');
+  var allBills = S.bills.concat(S.jointBills||[]);
+  if (!allBills.length) {
+    billEl.innerHTML = '<div class="empty"><div class="ei">💳</div>Sync first to configure bill alerts</div>';
+  } else {
+    var catIcons = {Transport:'🚗',Debt:'💳',Subscriptions:'📱',Housing:'🏠',Insurance:'🛡️',Utilities:'💡',Childcare:'👶',Food:'🍕',Other:'📦'};
+    billEl.innerHTML = allBills.map(function(b, i) {
+      var isJoint = i >= S.bills.length;
+      var key = 'bal-'+i;
+      var icon = catIcons[b.cat] || '📦';
+      var dueText = b.dueDay ? 'Due ' + b.dueDay + ordinal(b.dueDay) : 'No due date';
+      var jointTag = isJoint ? ' · <span style="color:var(--blue);font-weight:700">JOINT</span>' : '';
+      var freqSel = freqSelectHTML(key+'-freq', FREQ_OPTIONS, getBillAlertFreq(b.name),
+        'setBillAlert('+JSON.stringify(b.name)+', "freq", this.value)');
+      return '<div class="alert-item-row">'+
+        '<div class="alert-item-icon">'+icon+'</div>'+
+        '<div class="alert-item-info">'+
+          '<div class="alert-item-name">'+esc(b.name)+'</div>'+
+          '<div class="alert-item-meta">'+dueText+' · '+fmtUSD(b.amt)+jointTag+'</div>'+
+        '</div>'+
+        '<div class="alert-item-controls">'+
+          freqSel+
+          '<label class="tog-wrap"><input type="checkbox" '+(getBillAlertOn(b.name)?'checked':'')+' onchange="setBillAlert('+JSON.stringify(b.name)+', \'on\', this.checked)"/><span class="tog"></span></label>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }
+
+  // Vault alerts list
+  var vaultEl = document.getElementById('alert-vaults-list');
+  if (!S.vaults.length) {
+    vaultEl.innerHTML = '<div class="empty"><div class="ei">🏦</div>No vaults yet</div>';
+  } else {
+    var typeEmojis = {trip:'🧳',emergency:'🛡️',splurge:'💸',investment:'📈',custom:'🏦'};
+    vaultEl.innerHTML = S.vaults.map(function(v, i) {
+      var key = 'val-'+i;
+      var icon = typeEmojis[v.type||'custom'];
+      var pct = v.goal > 0 ? Math.round((v.current||0)/v.goal*100) : 0;
+      var freqSel = freqSelectHTML(key+'-freq', VAULT_FREQ_OPTIONS, getVaultAlertFreq(v.name),
+        'setVaultAlert('+JSON.stringify(v.name)+', "freq", this.value)');
+      return '<div class="alert-item-row">'+
+        '<div class="alert-item-icon">'+icon+'</div>'+
+        '<div class="alert-item-info">'+
+          '<div class="alert-item-name">'+esc(v.name)+'</div>'+
+          '<div class="alert-item-meta">'+pct+'% complete · '+fmtUSD(v.current||0)+' of '+fmtUSD(v.goal)+'</div>'+
+        '</div>'+
+        '<div class="alert-item-controls">'+
+          freqSel+
+          '<label class="tog-wrap"><input type="checkbox" '+(getVaultAlertOn(v.name)?'checked':'')+' onchange="setVaultAlert('+JSON.stringify(v.name)+', \'on\', this.checked)"/><span class="tog"></span></label>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }
+}
+
+function fireTestNotification() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') {
+    toast('Enable notifications first'); return;
+  }
+  var today = new Date().getDate();
+  var dueSoon = S.bills.filter(function(b) {
+    return !b.paid && b.dueDay && (b.dueDay - today) >= 0 && (b.dueDay - today) <= 7;
+  });
+  var vaultProgress = S.vaults.map(function(v) {
+    var pct = v.goal > 0 ? Math.round((v.current||0)/v.goal*100) : 0;
+    return v.name + ': ' + pct + '%';
+  });
+  var lines = [];
+  if (dueSoon.length) lines.push('📅 Due soon: ' + dueSoon.map(function(b){return b.name;}).join(', '));
+  if (vaultProgress.length) lines.push('🏦 Vaults: ' + vaultProgress.join(' · '));
+  if (!lines.length) lines.push('All clear — no bills due soon!');
+  new Notification("Earon's Budget 💰", {
+    body: lines.join('\n'),
+    icon: '/icon-192.png'
+  });
+  toast('Test notification fired 🔔');
+}
+
+// Hook into render to also refresh alerts page if active
+  // Register service worker + push subscription
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').then(function(reg){
+      console.log('SW registered');
+      // Auto-subscribe to push if permission already granted
+      if(Notification.permission === 'granted'){
+        subscribeToPush(reg);
+      }
+    }).catch(function(e){ console.log('SW failed:', e); });
+  }
+});
+
+// ============================================================
+// PUSH SERVER INTEGRATION
+// ============================================================
+var SERVER_URL = ''; // SET THIS to your Railway URL e.g. https://earon-budget.up.railway.app
+
+function urlBase64ToUint8Array(base64String){
+  var padding='='.repeat((4-base64String.length%4)%4);
+  var base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  var rawData=window.atob(base64);
+  var outputArray=new Uint8Array(rawData.length);
+  for(var i=0;i<rawData.length;i++){outputArray[i]=rawData.charCodeAt(i);}
+  return outputArray;
+}
+
+function serverReady(){
+  return SERVER_URL && SERVER_URL.length > 0;
+}
+
+async function subscribeToPush(regOverride){
+  if(!serverReady()){console.log('No server URL set');return;}
+  try{
+    var reg = regOverride || await navigator.serviceWorker.ready;
+    // Get VAPID public key from server
+    var res = await fetch(SERVER_URL+'/vapid-public-key');
+    var data = await res.json();
+    var applicationServerKey = urlBase64ToUint8Array(data.publicKey);
+    // Subscribe
+    var subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey
+    });
+    // Send subscription to server
+    await fetch(SERVER_URL+'/subscribe', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({subscription: subscription.toJSON()})
+    });
+    console.log('Push subscription registered with server');
+    toast('Push notifications active 🔔');
+    // Sync current state to server
+    syncToServer();
+  }catch(e){
+    console.error('Push subscribe failed:', e);
+  }
+}
+
+async function syncToServer(){
+  if(!serverReady())return;
+  try{
+    // Sync alert settings
+    if(alertSettings && Object.keys(alertSettings).length){
+      await fetch(SERVER_URL+'/alert-settings',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({alertSettings: alertSettings})
+      });
+    }
+    // Sync budget state (bills + vaults for server-side checks)
+    await fetch(SERVER_URL+'/budget-state',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({state:{bills:S.bills,vaults:S.vaults,income:S.income,blowTarget:S.blowTarget}})
+    });
+    console.log('Synced to push server');
+  }catch(e){
+    console.error('Server sync failed:', e);
+  }
+}
+
+// Patch requestNotifications to also subscribe to push
+var _origRequestNotif = requestNotifications;
+requestNotifications = function(){
+  _origRequestNotif();
+  // After permission granted, subscribe to push
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(function(reg){
+      subscribeToPush(reg);
+    });
+  }
+};
+
+// Patch saveAlertGlobals to also sync to server
+var _origSaveAlertGlobals = saveAlertGlobals;
+saveAlertGlobals = function(){
+  _origSaveAlertGlobals();
+  syncToServer();
+};
+
+// Patch setBillAlert to sync to server
+var _origSetBillAlert = setBillAlert;
+setBillAlert = function(name, field, value){
+  _origSetBillAlert(name, field, value);
+  syncToServer();
+};
+
+// Patch setVaultAlert to sync to server
+var _origSetVaultAlert = setVaultAlert;
+setVaultAlert = function(name, field, value){
+  _origSetVaultAlert(name, field, value);
+  syncToServer();
+};
+
+// Patch doSync to also push budget state to server after cloud sync
+var _origDoSync = doSync;
+doSync = function(){
+  _origDoSync();
+  // Give cloud sync time to finish, then push to server
+  setTimeout(syncToServer, 3000);
+};
+</script>
+</body>
+</html>
